@@ -33,12 +33,12 @@ FPM=/usr/sbin/php-fpm$PHP
 command -v composer >/dev/null || stop "composer not found"
 MODULES=$(php -m)
 has() { grep -qix "$1" <<< "$MODULES"; }
-if has pdo_mysql && { systemctl is-active --quiet mysql || systemctl is-active --quiet mariadb; }; then
+if has pdo_mysql && mysql -e "select 1" >/dev/null 2>&1; then
     DRIVER=mysql DB_PORT=3306
 elif has pdo_pgsql && runuser -u postgres -- psql -qtAc 'select 1' >/dev/null 2>&1; then
     DRIVER=pgsql DB_PORT=$(runuser -u postgres -- psql -qtAc 'show port')
 else
-    stop "no running MySQL or PostgreSQL that PHP can use"
+    stop "no MySQL or PostgreSQL that both PHP and root can use"
 fi
 echo "PHP $PHP, $DRIVER on port $DB_PORT"
 
