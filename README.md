@@ -62,7 +62,28 @@ two minutes, and restarts lost jobs and image downloads.
 **The public demo has limits**: 6 images a minute and 40 a day per user, 300 a day in total, and 10 registrations
 an hour per address. Pixelforge allows 500 a day. There is no email verification because the demo sends no email.
 
-**SQLite works here** because its transactions take the write lock at the start, which does the job of a row lock.
+**Tested on more than one database.** Development uses SQLite, whose transactions take the write lock at the start
+and so do the job of a row lock. The deployed app uses the server's own database, so CI also tests MySQL and PostgreSQL.
+
+## Deploy it
+
+Caddy serves the app through its own PHP-FPM pool, with a queue worker and a scheduler as services. The scripts are
+in `deploy/`:
+
+| Script | Where it runs | Use |
+| --- | --- | --- |
+| `check.sh` | Server, no sudo | Shows the PHP version and any name clashes. Changes nothing |
+| `server-setup.sh` | Server, with sudo | One-time setup: user, settings, database, services and Caddy site |
+| `release.sh` | Your computer | Builds, tests, uploads and installs a new version |
+| `pixelforge-studio-deploy` | Server, called by `release.sh` | Installs a version, and goes back to the last one if it is unhealthy |
+
+`release.sh` reads the server from environment variables, so no server details are kept in the code:
+
+```sh
+export DEPLOY_SERVER=user@server.example.com
+export DEPLOY_HOST=studio.example.com
+bash deploy/release.sh --setup   # later versions need no --setup
+```
 
 ## What I would do next
 

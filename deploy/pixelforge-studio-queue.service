@@ -1,0 +1,25 @@
+[Unit]
+Description=Pixelforge Studio queue worker
+After=network-online.target mysql.service mariadb.service postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pixelforge-studio
+Group=pixelforge-studio
+WorkingDirectory=/var/www/pixelforge-studio/app
+ExecStart=/usr/bin/php artisan queue:work --sleep=1 --timeout=60 --max-time=3600
+Restart=always
+RestartSec=3
+# Let a running job finish before a new release takes over.
+KillMode=mixed
+TimeoutStopSec=70
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/pixelforge-studio/storage
+
+[Install]
+WantedBy=multi-user.target

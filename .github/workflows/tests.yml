@@ -36,3 +36,58 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  # Local development uses SQLite; the server does not. Row locks and unique keys must work on both.
+  database:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - connection: mysql
+            port: 3306
+          - connection: pgsql
+            port: 5432
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testing
+          MYSQL_DATABASE: testing
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -ptesting" --health-interval=5s --health-retries=20
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: testing
+          POSTGRES_DB: testing
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U root" --health-interval=5s --health-retries=20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, pdo_pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Install
+        run: composer install --no-interaction && cp .env.example .env && php artisan key:generate
+
+      - name: Run the generation tests
+        run: php artisan test tests/Feature/Generations
+        env:
+          DB_CONNECTION: ${{ matrix.connection }}
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ matrix.port }}
+          DB_DATABASE: testing
+          DB_USERNAME: root
+          DB_PASSWORD: testing
