@@ -9,7 +9,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\PixelforgeFake;
 use Tests\TestCase;
 
@@ -117,14 +119,50 @@ class GenerationPagesTest extends TestCase
         $this->assertSame(6, Generation::count());
     }
 
-    public function test_registration_is_limited_per_address(): void
+    public function test_one_address_can_create_three_accounts_a_day(): void
+    {
+        // Mistakes don't count towards the three.
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/register', [])->assertSessionHasErrors('name');
+        }
+
+        for ($i = 1; $i <= 3; $i++) {
+            $this->register("user{$i}@example.com")->assertSessionHasNoErrors();
+        }
+
+        $this->register('user4@example.com')->assertSessionHasErrors([
+            'email' => 'Too many new accounts from your network today. Please try again tomorrow.',
+        ]);
+        $this->assertSame(3, User::count());
+
+        // Another address is not affected, and the first can sign up again the next day.
+        $this->register('other@example.com', '203.0.113.9')->assertSessionHasNoErrors();
+        $this->travel(25)->hours();
+        $this->register('user4@example.com')->assertSessionHasNoErrors();
+    }
+
+    public function test_repeated_registration_attempts_are_slowed_down(): void
     {
         for ($i = 0; $i < 10; $i++) {
-            $this->post('/register', []);
+            $this->post('/register', [])->assertSessionHasErrors('name');
         }
 
         $this->post('/register', [])
-            ->assertSessionHasErrors(['email' => 'Too many new accounts from your network. Please try again later.']);
+            ->assertSessionHasErrors(['email' => 'Too many attempts. Please wait a minute.']);
+    }
+
+    /** @return TestResponse<Response> */
+    private function register(string $email, string $address = '127.0.0.1'): TestResponse
+    {
+        // Before, not after: another request would clear the errors we want to check.
+        $this->post('/logout');
+
+        return $this->withServerVariables(['REMOTE_ADDR' => $address])->post('/register', [
+            'name' => 'Someone',
+            'email' => $email,
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
     }
 
     private function fakePricing(): void

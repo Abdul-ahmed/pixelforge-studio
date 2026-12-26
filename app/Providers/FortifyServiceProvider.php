@@ -90,11 +90,18 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function throttleRegistration(): void
     {
-        RateLimiter::for('registration', fn (Request $request) => Limit::perHour(10)
-            ->by($request->ip())
-            ->response(fn () => throw ValidationException::withMessages([
-                'email' => 'Too many new accounts from your network. Please try again later.',
-            ])));
+        RateLimiter::for('registration', function (Request $request) {
+            $refuse = fn (string $message) => fn () => throw ValidationException::withMessages(['email' => $message]);
+
+            return [
+                Limit::perMinute(10)->by('attempt:'.$request->ip())
+                    ->response($refuse('Too many attempts. Please wait a minute.')),
+                // Signing up logs you in, so this counts new accounts and not typing mistakes.
+                Limit::perDay(3)->by('account:'.$request->ip())
+                    ->after(fn () => $request->user() !== null)
+                    ->response($refuse('Too many new accounts from your network today. Please try again tomorrow.')),
+            ];
+        });
 
         $this->app->booted(function () {
             // Routes are only indexed by name after boot, so do it now.
