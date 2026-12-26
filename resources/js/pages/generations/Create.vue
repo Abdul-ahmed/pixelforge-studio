@@ -35,7 +35,7 @@ const references = computed(() =>
     form.reference_images.map((url) => url.trim()).filter(Boolean),
 );
 
-const { estimate, failed } = useEstimate(() => ({
+const { estimate, failed, updating } = useEstimate(() => ({
     characters: Math.min(characters.value, props.maxPrompt),
     references: references.value.length,
     size: form.size,
@@ -47,6 +47,7 @@ const canSubmit = computed(
         characters.value > 0 &&
         !tooLong.value &&
         estimate.value !== null &&
+        !updating.value &&
         !form.processing,
 );
 
@@ -154,19 +155,30 @@ function submit(): void {
 
         <div class="rounded-lg border bg-muted/40 p-4" aria-live="polite">
             <p class="text-sm text-muted-foreground">Estimated cost</p>
-            <template v-if="estimate">
-                <p class="text-2xl font-semibold tabular-nums">
+            <template v-if="updating || estimate">
+                <p
+                    v-if="updating"
+                    class="text-2xl font-semibold text-muted-foreground"
+                >
+                    Updating...
+                </p>
+                <p
+                    v-else-if="estimate"
+                    class="text-2xl font-semibold tabular-nums"
+                >
                     {{ estimate.low }} – {{ estimate.high }}
                 </p>
                 <p class="mt-1 text-sm text-muted-foreground">
-                    At most {{ estimate.max }}. The exact cost is known once the
-                    image is finished. Failed images are free.
+                    <template v-if="estimate && !updating"
+                        >At most {{ estimate.max }}.</template
+                    >
+                    The exact cost is known once the image is finished. Failed
+                    images are free.
                 </p>
             </template>
             <p v-else-if="failed" class="text-sm text-red-600">
                 Prices are unavailable right now. Please try again in a moment.
             </p>
-            <p v-else class="text-sm">Calculating…</p>
         </div>
 
         <Button type="submit" size="lg" :disabled="!canSubmit">
