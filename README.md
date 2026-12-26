@@ -60,7 +60,8 @@ two minutes, and restarts lost jobs and image downloads.
 **Images are private.** They are served through a route that checks the owner. Someone else's image is a 404.
 
 **The public demo has limits**: 6 images a minute and 40 a day per user, 300 a day in total, and 10 registrations
-an hour per address. Pixelforge allows 500 a day. There is no email verification because the demo sends no email.
+an hour per address. Pixelforge allows 500 a day. The demo sends no email, so
+there is no email verification, and "Forgot your password?" stays hidden until a real `MAIL_MAILER` is set.
 
 **Tested on more than one database.** Development uses SQLite, whose transactions take the write lock at the start
 and so do the job of a row lock. The deployed app uses the server's own database, so CI also tests MySQL and PostgreSQL.

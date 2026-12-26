@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -91,5 +92,20 @@ class PasswordResetTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('email');
+    }
+
+    public function test_password_reset_is_hidden_when_the_app_cannot_send_email()
+    {
+        config(['mail.default' => 'log']);
+
+        $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('canResetPassword', false));
+        $this->get(route('password.request'))->assertNotFound();
+    }
+
+    public function test_password_reset_is_offered_when_the_app_can_send_email()
+    {
+        config(['mail.default' => 'smtp']);
+
+        $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('canResetPassword', true));
     }
 }
