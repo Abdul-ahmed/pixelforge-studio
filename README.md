@@ -70,11 +70,11 @@ and so do the job of a row lock. The deployed app uses the server's own database
 Caddy serves the app through its own PHP-FPM pool, with a queue worker and a scheduler as services. The scripts are
 in `deploy/`:
 
-| Script | Where it runs | Use |
-| --- | --- | --- |
-| `check.sh` | Server, no sudo | Shows the PHP version and any name clashes. Changes nothing |
-| `server-setup.sh` | Server, with sudo | One-time setup: user, settings, database, services and Caddy site |
-| `release.sh` | Your computer | Builds, tests, uploads and installs a new version |
+| Script                     | Where it runs                  | Use                                                                  |
+| -------------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| `check.sh`                 | Server, no sudo                | Shows the PHP version and any name clashes. Changes nothing          |
+| `server-setup.sh`          | Server, with sudo              | One-time setup: user, settings, database, services and Caddy site    |
+| `release.sh`               | Your computer                  | Builds, tests, uploads and installs a new version                    |
 | `pixelforge-studio-deploy` | Server, called by `release.sh` | Installs a version, and goes back to the last one if it is unhealthy |
 
 `release.sh` reads the server from environment variables, so no server details are kept in the code:

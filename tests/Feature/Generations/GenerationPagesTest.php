@@ -31,6 +31,8 @@ class GenerationPagesTest extends TestCase
         Queue::fake();
         Http::preventStrayRequests();
         Storage::fake();
+        // These tests are about the data, so they should not need a built frontend.
+        $this->withoutVite();
     }
 
     public function test_the_history_shows_only_your_own_generations(): void
